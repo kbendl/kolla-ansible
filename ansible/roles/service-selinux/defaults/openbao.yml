@@ -1,0 +1,15 @@
+---
+kolla_selinux_policies_openbao:
+  openbao:
+    # Adding a fallback to enable_vault in case Kolla is still referencing the legacy variable
+    enabled: "{{ enable_openbao | default(enable_vault) | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for OpenBao Secrets Manager"
+    domain: "kolla_openbao_t"
+    exec_type: "kolla_openbao_exec_t"
+    allow_rules:
+      # ipc_lock is mandatory to prevent secrets from writing to swap space
+      - "self (capability (ipc_lock))"
+      - "self (process (setrlimit))"
+      - "port_t (tcp_socket (name_bind name_connect))"

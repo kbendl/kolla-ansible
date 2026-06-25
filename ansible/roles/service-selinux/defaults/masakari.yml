@@ -1,0 +1,47 @@
+---
+kolla_selinux_policies_masakari:
+  masakari_api:
+    enabled: "{{ enable_masakari | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Masakari API service"
+    domain: "kolla_masakari_api_t"
+    exec_type: "kolla_masakari_api_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+
+  masakari_engine:
+    enabled: "{{ enable_masakari | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Masakari Engine"
+    domain: "kolla_masakari_engine_t"
+    exec_type: "kolla_masakari_engine_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+
+  masakari_instancemonitor:
+    enabled: "{{ enable_masakari | default(false) | bool }}"
+    groups:
+      - "compute"
+    description: "SELinux domain for Masakari Instance Monitor"
+    domain: "kolla_masakari_instancemonitor_t"
+    exec_type: "kolla_masakari_instancemonitor_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+
+  masakari_hostmonitor:
+    enabled: "{{ enable_masakari | default(false) | bool }}"
+    groups:
+      - "compute"
+    description: "SELinux domain for Masakari Host Monitor"
+    domain: "kolla_masakari_hostmonitor_t"
+    exec_type: "kolla_masakari_hostmonitor_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"

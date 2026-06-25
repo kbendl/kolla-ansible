@@ -1,0 +1,23 @@
+---
+kolla_selinux_policies_placement:
+  placement_api:
+    _helpers:
+      - bootstrap_placement
+    enabled: "{{ enable_placement | default(true) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Placement API"
+    domain: "kolla_placement_api_t"
+    exec_type: "kolla_placement_api_exec_t"
+    allow_rules:
+      # Placement needs to bind to its assigned port and connect out to MariaDB and Keystone
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "proc_t (file (read open getattr ioctl))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "memcache_port_t (tcp_socket (name_connect))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      - "ephemeral_port_t (tcp_socket (name_connect))"
+      - "unreserved_port_t (tcp_socket (name_connect))"
+      - "self (tcp_socket (listen))"
+      - "unreserved_port_t (tcp_socket (name_bind))"

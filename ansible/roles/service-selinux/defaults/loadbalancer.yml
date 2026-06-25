@@ -1,0 +1,49 @@
+---
+kolla_selinux_policies_loadbalancer:
+  haproxy:
+    enabled: "{{ enable_haproxy | default(true) | bool }}"
+    groups:
+      - "network"
+      - "control"
+    description: "SELinux domain for HAProxy"
+    domain: "kolla_haproxy_t"
+    exec_type: "kolla_haproxy_exec_t"
+    allow_rules:
+      - "self (capability (net_bind_service setgid setuid sys_chroot net_admin))"
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      # HAProxy binds frontends and healthchecks connect to backend OpenStack services
+      - "unreserved_port_t (tcp_socket (name_bind name_connect))"
+      - "glance_port_t (tcp_socket (name_bind name_connect))"
+      - "soundd_port_t (tcp_socket (name_bind name_connect))"
+      - "commplex_main_port_t (tcp_socket (name_bind name_connect))"
+      - "neutron_port_t (tcp_socket (name_bind name_connect))"
+      - "http_cache_port_t (tcp_socket (name_bind name_connect))"
+      - "geneve_port_t (tcp_socket (name_bind name_connect))"
+      - "amqp_port_t (tcp_socket (name_bind name_connect))"
+      - "osapi_compute_port_t (tcp_socket (name_bind name_connect))"
+      # Designate API (port 9001, labeled tor_port_t)
+      - "tor_port_t (tcp_socket (name_bind name_connect))"
+      # OpenSearch (port 9200, labeled wap_wsp_port_t)
+      - "wap_wsp_port_t (tcp_socket (name_bind name_connect))"
+      # Grafana (port 3000, labeled ntop_port_t)
+      - "ntop_port_t (tcp_socket (name_bind name_connect))"
+      # HTTP/HTTPS and other service frontends
+      - "http_port_t (tcp_socket (name_bind name_connect))"
+      - "hplip_port_t (tcp_socket (name_bind name_connect))"
+      # HAProxy accepts client connections on its frontends
+      - "self (tcp_socket (listen))"
+      # Healthcheck tools (curl) need to read /proc/filesystems
+      - "proc_t (file (read open getattr))"
+
+  keepalived:
+    enabled: "{{ enable_keepalived | default(true) | bool }}"
+    groups:
+      - "network"
+      - "control"
+    description: "SELinux domain for Keepalived VIP Management"
+    domain: "kolla_keepalived_t"
+    exec_type: "kolla_keepalived_exec_t"
+    allow_rules:
+      - "self (capability (net_admin net_raw net_bind_service))"
+      - "self (rawip_socket (create bind setopt write read))"

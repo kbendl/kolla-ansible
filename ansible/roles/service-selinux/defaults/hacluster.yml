@@ -1,0 +1,36 @@
+---
+kolla_selinux_policies_hacluster:
+  hacluster_corosync:
+    enabled: "{{ enable_hacluster | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for HA Corosync cluster engine"
+    domain: "kolla_hacluster_corosync_t"
+    exec_type: "kolla_hacluster_corosync_exec_t"
+    allow_rules:
+      - "self (capability (net_admin net_raw sys_admin))"
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "port_t (udp_socket (name_bind))"
+
+  hacluster_pacemaker:
+    enabled: "{{ enable_hacluster | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for HA Pacemaker cluster manager"
+    domain: "kolla_hacluster_pacemaker_t"
+    exec_type: "kolla_hacluster_pacemaker_exec_t"
+    allow_rules:
+      - "self (capability (sys_admin net_admin))"
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "proc_t (file (read open getattr))"
+
+  hacluster_pacemaker_remote:
+    enabled: "{{ enable_hacluster | default(false) | bool }}"
+    groups:
+      - "control"
+      - "compute"
+    description: "SELinux domain for HA Pacemaker Remote"
+    domain: "kolla_hacluster_pacemaker_remote_t"
+    exec_type: "kolla_hacluster_pacemaker_remote_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"

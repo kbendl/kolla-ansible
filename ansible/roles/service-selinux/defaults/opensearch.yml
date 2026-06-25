@@ -1,0 +1,35 @@
+---
+kolla_selinux_policies_opensearch:
+  opensearch:
+    enabled: "{{ enable_opensearch | default(true) | bool }}"
+    groups:
+      - "monitoring"
+      - "control"
+    description: "SELinux domain for OpenSearch Indexer"
+    domain: "kolla_opensearch_t"
+    exec_type: "kolla_opensearch_exec_t"
+    allow_rules:
+      - "self (capability (ipc_lock sys_resource))"
+      - "self (process (setrlimit))"
+      - "self (tcp_socket (listen))"
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "node_t (tcp_socket (node_bind))"
+      - "wap_wsp_port_t (tcp_socket (name_bind name_connect))"
+      - "unreserved_port_t (tcp_socket (name_bind name_connect))"
+
+  opensearch_dashboards:
+    enabled: "{{ enable_opensearch | default(true) | bool }}"
+    groups:
+      - "monitoring"
+      - "control"
+    description: "SELinux domain for OpenSearch Dashboards (UI)"
+    domain: "kolla_opensearch_dashboards_t"
+    exec_type: "kolla_opensearch_dashboards_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "wap_wsp_port_t (tcp_socket (name_connect))"
+      - "self (tcp_socket (listen))"
+      - "proc_t (file (read open getattr))"
+      - "unreserved_port_t (tcp_socket (name_bind name_connect))"

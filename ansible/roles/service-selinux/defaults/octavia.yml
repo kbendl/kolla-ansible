@@ -1,0 +1,81 @@
+---
+kolla_selinux_policies_octavia:
+  octavia_api:
+    _helpers:
+      - octavia_bootstrap
+    enabled: "{{ enable_octavia | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Octavia API service"
+    domain: "kolla_octavia_api_t"
+    exec_type: "kolla_octavia_api_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "memcache_port_t (tcp_socket (name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "ephemeral_port_t (tcp_socket (name_connect))"
+      - "unreserved_port_t (tcp_socket (name_bind name_connect))"
+      - "self (tcp_socket (listen))"
+      - "proc_t (file (read open getattr ioctl))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+
+  octavia_driver_agent:
+    enabled: "{{ enable_octavia | default(false) | bool }}"
+    groups:
+      - "network"
+      - "control"
+    description: "SELinux domain for Octavia Driver Agent"
+    domain: "kolla_octavia_driver_agent_t"
+    exec_type: "kolla_octavia_driver_agent_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+
+  octavia_health_manager:
+    enabled: "{{ enable_octavia | default(false) | bool }}"
+    groups:
+      - "network"
+      - "control"
+    description: "SELinux domain for Octavia Health Manager"
+    domain: "kolla_octavia_health_manager_t"
+    exec_type: "kolla_octavia_health_manager_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "port_t (udp_socket (name_bind))"
+      - "node_t (tcp_socket (node_bind))"
+      - "node_t (udp_socket (node_bind))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "unreserved_port_t (udp_socket (name_bind))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "proc_t (file (read open getattr ioctl))"
+
+  octavia_housekeeping:
+    enabled: "{{ enable_octavia | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Octavia Housekeeping"
+    domain: "kolla_octavia_housekeeping_t"
+    exec_type: "kolla_octavia_housekeeping_exec_t"
+    allow_rules:
+      - "node_t (tcp_socket (node_bind))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "proc_t (file (read open getattr ioctl))"
+
+  octavia_worker:
+    enabled: "{{ enable_octavia | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Octavia Worker"
+    domain: "kolla_octavia_worker_t"
+    exec_type: "kolla_octavia_worker_exec_t"
+    allow_rules:
+      - "node_t (tcp_socket (node_bind))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "redis_port_t (tcp_socket (name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "proc_t (file (read open getattr ioctl))"

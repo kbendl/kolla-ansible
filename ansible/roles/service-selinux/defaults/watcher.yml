@@ -1,0 +1,36 @@
+---
+kolla_selinux_policies_watcher:
+  watcher_api:
+    enabled: "{{ enable_watcher | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Watcher API service"
+    domain: "kolla_watcher_api_t"
+    exec_type: "kolla_watcher_api_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+
+  watcher_applier:
+    enabled: "{{ enable_watcher | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Watcher Applier"
+    domain: "kolla_watcher_applier_t"
+    exec_type: "kolla_watcher_applier_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+
+  watcher_engine:
+    enabled: "{{ enable_watcher | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Watcher Decision Engine"
+    domain: "kolla_watcher_engine_t"
+    exec_type: "kolla_watcher_engine_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"

@@ -1,0 +1,65 @@
+#!/bin/bash
+set -euo pipefail
+cd "{{ selinux_profile_build_dir }}"
+
+# Module basenames to (re)install, in deterministic order.
+modules=({% for name in _install_names %}"{{ name }}" {% endfor %})
+
+# Verify retry policy (tunable via role defaults). `semodule -l` reads the
+# module store's active view, which can transiently lag a just-committed
+# `semodule -i` during a long bulk install, surfacing as a false
+# "module <name> still not loaded". Retry with capped exponential backoff
+# before declaring failure.
+verify_max_attempts={{ selinux_module_verify_attempts }}
+verify_initial_sleep={{ selinux_module_verify_initial_sleep }}
+verify_max_sleep={{ selinux_module_verify_max_sleep }}
+
+failed=0
+for name in "${modules[@]}"; do
+    if [ ! -f "${name}.cil" ]; then
+        continue
+    fi
+
+    # Capture semodule output; previously only the exit code was checked, so a
+    # semodule warning/error was invisible.
+    if ! install_output="$(semodule -i "${name}.cil" 2>&1)"; then
+        printf 'ERROR: semodule -i failed for %s\n' "${name}" >&2
+        printf '%s\n' "${install_output}" >&2
+        failed=1
+        continue
+    fi
+
+    loaded=0
+    list_output=""
+    delay=$verify_initial_sleep
+    attempt=1
+    while [ "$attempt" -le "$verify_max_attempts" ]; do
+        if list_output="$(semodule -l 2>&1)" && \
+                printf '%s\n' "$list_output" | grep -qxF "${name}"; then
+            loaded=1
+            break
+        fi
+        if [ "$attempt" -lt "$verify_max_attempts" ]; then
+            sleep "$delay"
+            delay=$((delay * 2))
+            if [ "$delay" -gt "$verify_max_sleep" ]; then
+                delay=$verify_max_sleep
+            fi
+        fi
+        attempt=$((attempt + 1))
+    done
+
+    if [ "$loaded" -ne 1 ]; then
+        printf 'ERROR: module %s still not loaded after %d attempts\n' \
+            "${name}" "$verify_max_attempts" >&2
+        if [ -n "$list_output" ]; then
+            printf 'last semodule -l output:\n%s\n' "$list_output" >&2
+        fi
+        failed=1
+        continue
+    fi
+
+    sha256sum "${name}.cil" | cut -d' ' -f1 > "${name}.cil.sha256"
+done
+
+exit "$failed"

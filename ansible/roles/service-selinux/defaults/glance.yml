@@ -1,0 +1,24 @@
+---
+kolla_selinux_policies_glance:
+  glance_api:
+    _helpers:
+      - bootstrap_glance
+    enabled: "{{ enable_glance | default(true) | bool }}"
+    groups:
+      - "control"
+    description: "Dedicated SELinux domain for Glance API"
+    domain: "kolla_glance_api_t"
+    exec_type: "kolla_glance_api_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "proc_t (file (read open getattr ioctl))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "memcache_port_t (tcp_socket (name_connect))"
+      - "ephemeral_port_t (tcp_socket (name_connect))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      - "glance_port_t (tcp_socket (name_connect))"
+      - "nfs_t (dir (read write add_name remove_name search))"
+      - "nfs_t (file (read write create getattr unlink open))"
+      - "glance_port_t (tcp_socket (name_bind))"
+      - "self (tcp_socket (listen))"

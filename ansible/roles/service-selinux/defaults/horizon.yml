@@ -1,0 +1,25 @@
+---
+kolla_selinux_policies_horizon:
+  horizon:
+    _helpers:
+      - bootstrap_horizon
+    enabled: "{{ enable_horizon | default(true) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Horizon dashboard"
+    domain: "kolla_horizon_t"
+    exec_type: "kolla_horizon_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "proc_t (file (read open getattr ioctl))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "memcache_port_t (tcp_socket (name_connect))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      - "ephemeral_port_t (tcp_socket (name_connect))"
+      - "http_cache_port_t (tcp_socket (name_connect))"
+      - "http_port_t (tcp_socket (name_connect))"
+      - "unlabeled_t (tcp_socket (read write))"
+      - "redis_port_t (tcp_socket (name_connect))"
+      - "self (tcp_socket (listen))"
+      - "http_cache_port_t (tcp_socket (name_bind))"

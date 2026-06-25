@@ -1,0 +1,17 @@
+# default variables for service-selinux
+#
+# See other items in this folder for selinux policy
+# for each set of services.
+enable_selinux: true
+selinux_state: permissive
+selinux_profile_build_dir: "/etc/selinux/kolla_custom_profiles"
+selinux_policy_module_version: "1.0"
+
+# Retry policy for verifying that a SELinux policy module is visible in
+# `semodule -l` after `semodule -i`. The module store's active view can
+# transiently lag a just-committed install during a long bulk install, so the
+# install script re-checks with capped exponential backoff before declaring
+# "still not loaded".
+selinux_module_verify_attempts: 5
+selinux_module_verify_initial_sleep: 2
+selinux_module_verify_max_sleep: 10

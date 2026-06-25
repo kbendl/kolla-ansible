@@ -1,0 +1,102 @@
+---
+kolla_selinux_policies_prometheus:
+  # Changed key from 'prometheus_server' to 'prometheus' to fix the output filename
+  prometheus:
+    enabled: "{{ enable_prometheus | default(true) | bool }}"
+    # Changed 'controllers' to 'control' to match Kolla's internal inventory mapping
+    groups:
+      - "monitoring"
+      - "controllers"
+      - "control"
+
+    description: "SELinux domain for Prometheus Time-Series Database"
+    domain: "kolla_prometheus_t"
+    exec_type: "kolla_prometheus_exec_t"
+    allow_rules:
+      # Allow Prometheus to listen for incoming queries (e.g., from Grafana)
+      - "port_t (tcp_socket (name_bind))"
+      - "node_t (tcp_socket (node_bind))"
+      # Allow Prometheus to initiate outbound connections to scrape endpoints across the cluster
+      - "port_t (tcp_socket (name_connect))"
+
+  prometheus_node_exporter:
+    enabled: "{{ enable_prometheus_node_exporter | default(true) | bool }}"
+    # Node exporter runs everywhere, 'compute', 'control', 'network', 'storage'
+    # Kolla uses 'baremetal' or 'common' for all nodes, but let's list the specific targets
+    groups:
+      - "seed"
+      - "prometheus-node-exporter"
+
+    description: "SELinux domain for Prometheus Node Exporter"
+    domain: "kolla_node_exporter_t"
+    exec_type: "kolla_node_exporter_exec_t"
+    allow_rules:
+    # Allow the service to bind to its default port (9100)
+      - "port_t (tcp_socket (name_bind listen accept name_connect))"
+    # Allow the process to read system metrics from /proc and /sys
+      - "self (capability (dac_read_search sys_ptrace sys_admin))"
+      - "proc_t (dir (read getattr search))"
+      - "proc_t (file (read open getattr))"
+      - "proc_t (lnk_file (read getattr))"
+      - "sysfs_t (dir (read getattr search))"
+      - "sysfs_t (file (read open getattr))"
+      - "sysfs_t (lnk_file (read getattr))"
+
+  prometheus_alertmanager:
+    enabled: "{{ enable_prometheus_alertmanager | default(true) | bool }}"
+    # Changed 'controllers' to 'control'
+    groups:
+      - "monitoring"
+    description: "SELinux domain for Prometheus Alertmanager"
+    domain: "kolla_alertmanager_t"
+    exec_type: "kolla_alertmanager_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+
+  # prometheus_cadvisor
+  # is part of the "telemetry" stack, but adding it here.
+  prometheus_cadvisor:
+    enabled: "{{ enable_cadvisor | default(true) | bool }}"
+    # cAdvisor must run on every node running containers across the se-- cluster
+    groups:
+      - "controllers"
+      - "control"
+    description: "SELinux domain for Prometheus cAdvisor Telemetry Agent"
+    domain: "kolla_cadvisor_t"
+    exec_type: "kolla_cadvisor_exec_t"
+    allow_rules:
+      # Bind to the cAdvisor port for Prometheus scraping
+      - "port_t (tcp_socket (name_bind name_connect))"
+
+      # Core privileges to read host OS process and cgroup data
+      - "self (capability (dac_read_search sys_ptrace sys_admin))"
+
+      # Deep read access to /proc and /sys for hardware/kernel metrics
+      - "proc_t (dir (read getattr search))"
+      - "proc_t (file (read open getattr))"
+      - "proc_t (lnk_file (read getattr))"
+      - "sysfs_t (dir (read getattr search))"
+      - "sysfs_t (file (read open getattr))"
+      - "sysfs_t (lnk_file (read getattr))"
+
+      # Access to container engine sockets and storage backends
+      - "var_run_t (dir (search))"
+      - "var_run_t (sock_file (write))"
+      - "container_var_lib_t (dir (read getattr search))"
+
+  prometheus_libvirt_exporter:
+    enabled: "{{ enable_prometheus_libvirt_exporter | default(true) | bool }}"
+    # Runs exclusively on nodes acting as hypervisors (compute plane)
+    groups:
+      - "compute"
+      - "controllers"
+      - "control"
+    description: "SELinux domain for Prometheus Libvirt Exporter"
+    domain: "kolla_prometheus_libvirt_t"
+    exec_type: "kolla_prometheus_libvirt_exec_t"
+    allow_rules:
+      # Bind to the exporter port for Prometheus server scraping
+      - "port_t (tcp_socket (name_bind name_connect))"
+      # Traverse the /var/run/libvirt directory and write to the libvirt socket
+      - "virt_var_run_t (dir (getattr search))"
+      - "virt_var_run_t (sock_file (getattr write))"

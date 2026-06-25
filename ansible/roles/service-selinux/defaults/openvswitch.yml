@@ -1,0 +1,50 @@
+---
+kolla_selinux_policies_openvswitch:
+  openvswitch_vswitchd:
+    enabled: "{{ enable_openvswitch | default(true) | bool }}"
+    groups:
+      - "network"
+      - "compute"
+    description: "SELinux domain for Open vSwitch Forwarding Daemon"
+    domain: "kolla_openvswitch_vswitchd_t"
+    exec_type: "kolla_openvswitch_vswitchd_exec_t"
+    allow_rules:
+      - "self (capability (net_admin sys_admin net_raw dac_override ipc_lock))"
+      - "tun_tap_device_t (chr_file (read write open ioctl getattr))"
+      - "self (netif (ingress egress))"
+      # Allows vswitchd to create the local unix sockets that ovn-controller will connect to
+      - "var_run_t (sock_file (create setattr write unlink))"
+      # Allow ovs to open and initialise datapaths
+      - "self (netlink_socket (create ioctl read getattr write setattr append bind getopt setopt shutdown))"
+      - "self (netlink_generic_socket (create ioctl read getattr write setattr append bind getopt setopt shutdown))"
+      - "self (packet_socket (create ioctl read getattr write setattr append bind getopt setopt shutdown))"
+      - "container_var_run_t (file (read write open lock))"
+      - "container_var_run_t (sock_file (write))"
+      - "container_var_run_t (dir (add_name remove_name write))"
+      - "container_var_run_t (file (append create rename unlink))"
+      - "container_var_run_t (sock_file (create))"
+      - "kolla_openvswitch_db_t (unix_stream_socket (connectto))"
+      - "self (netlink_route_socket (nlmsg_write))"
+      - "modules_dep_t (file (map open read))"
+      - "proc_t (file (open read))"
+
+  openvswitch_db:
+    enabled: "{{ enable_openvswitch | default(true) | bool }}"
+    groups:
+      - "network"
+      - "compute"
+    description: "SELinux domain for Open vSwitch Database Server"
+    domain: "kolla_openvswitch_db_t"
+    exec_type: "kolla_openvswitch_db_exec_t"
+    allow_rules:
+      - "self (capability (dac_override net_bind_service))"
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "var_run_t (sock_file (create setattr write unlink))"
+      - "container_var_run_t (sock_file (write))"
+      - "proc_t (file (open read))"
+      - "container_var_run_t (file (append open read create lock write rename unlink))"
+      - "container_var_run_t (dir (add_name write remove_name))"
+      - "container_var_run_t (sock_file (create unlink))"
+      - "node_t (tcp_socket (node_bind))"
+      - "ovsdb_port_t (tcp_socket (name_bind))"
+      - "self (tcp_socket (listen))"

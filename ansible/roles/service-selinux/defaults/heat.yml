@@ -1,0 +1,36 @@
+---
+kolla_selinux_policies_heat:
+  heat:
+    _helpers:
+      - bootstrap_heat
+    enabled: "{{ enable_heat | default(true) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Heat services (API, CFN, Engine)"
+    domain: "kolla_heat_t"
+    exec_type: "kolla_heat_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "proc_t (file (read open getattr ioctl))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      - "ephemeral_port_t (tcp_socket (name_connect))"
+      - "memcache_port_t (tcp_socket (name_connect))"
+      - "soundd_port_t (tcp_socket (name_connect))"
+      - "unreserved_port_t (tcp_socket (name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "unlabeled_t (tcp_socket (getattr read write))"
+      - "self (tcp_socket (listen))"
+      - "unreserved_port_t (tcp_socket (name_bind))"
+      - "soundd_port_t (tcp_socket (name_bind))"
+    interfaces:
+      # The _effective_security_opt() auto-generation strips the
+      # 'bootstrap_' prefix from 'bootstrap_heat' -- 'kolla_heat_t'
+      # (which matches this domain).  But the long-running containers
+      # are named heat_api / heat_api_cfn / heat_engine, so we alias
+      # those auto-generated labels back to kolla_heat_t.
+      - "typealias kolla_heat_t alias kolla_heat_api_t;"
+      - "typealias kolla_heat_t alias kolla_heat_api_cfn_t;"
+      - "typealias kolla_heat_t alias kolla_heat_engine_t;"

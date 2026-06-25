@@ -1,0 +1,71 @@
+---
+kolla_selinux_policies_ceilometer:
+  ceilometer_notification:
+    _helpers:
+      - ceilometer_bootstrap
+    enabled: "{{ enable_ceilometer | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Ceilometer Notification Agent"
+    domain: "kolla_ceilometer_notification_t"
+    exec_type: "kolla_ceilometer_notification_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "node_t (tcp_socket (node_bind))"
+      - "proc_t (file (ioctl))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+
+  ceilometer_central:
+    enabled: "{{ enable_ceilometer_central | default(true) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Ceilometer Central Polling Agent"
+    domain: "kolla_ceilometer_central_t"
+    exec_type: "kolla_ceilometer_central_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "port_t (tcp_socket (name_connect))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "node_t (tcp_socket (node_bind))"
+      - "proc_t (file (ioctl))"
+
+  ceilometer_compute:
+    enabled: "{{ enable_ceilometer | default(false) | bool }}"
+    groups:
+      - "compute"
+    description: "SELinux domain for Ceilometer Compute Polling Agent"
+    domain: "kolla_ceilometer_compute_t"
+    exec_type: "kolla_ceilometer_compute_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "virt_var_run_t (sock_file (write))"
+      - "virtd_t (unix_stream_socket (connectto))"
+      - "systemd_userdbd_t (unix_stream_socket (connectto))"
+      - "systemd_userdbd_runtime_t (sock_file (write))"
+      - "systemd_userdbd_runtime_t (lnk_file (read))"
+      - "systemd_userdbd_runtime_t (dir (read))"
+      - "kernel_t (unix_stream_socket (connectto))"
+      # - "kolla_nova_libvirt_t (unix_stream_socket (connectto))"
+      - "container_domain (unix_stream_socket (connectto))"
+      - "system_dbusd_t (unix_stream_socket (connectto))"
+      - "system_dbusd_var_run_t (sock_file (write))"
+      - "node_t (tcp_socket (node_bind))"
+      - "proc_t (file (ioctl))"
+
+  ceilometer_ipmi:
+    enabled: "{{ enable_ceilometer | default(false) | bool }}"
+    groups:
+      - "compute"
+    description: "SELinux domain for Ceilometer IPMI Polling Agent"
+    domain: "kolla_ceilometer_ipmi_t"
+    exec_type: "kolla_ceilometer_ipmi_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"

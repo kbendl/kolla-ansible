@@ -1,0 +1,63 @@
+---
+kolla_selinux_policies_barbican:
+  # ----------------------------------------
+  # Barbican API
+  # ----------------------------------------
+  barbican_api:
+    _helpers:
+      - bootstrap_barbican
+    enabled: "{{ enable_barbican | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Barbican API"
+    domain: "kolla_barbican_api_t"
+    exec_type: "kolla_barbican_api_exec_t"
+    allow_rules:
+      # API binds its assigned port (9311) and connects to MariaDB/RabbitMQ
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "proc_t (file (read open getattr ioctl))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "unreserved_port_t (tcp_socket (name_bind name_connect))"
+      # uwsgi workers connect back to the master's loopback socket on a high port
+      - "ephemeral_port_t (tcp_socket (name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "self (tcp_socket (listen))"
+  barbican_worker:
+    enabled: "{{ enable_barbican | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Barbican Cryptographic Worker"
+    domain: "kolla_barbican_worker_t"
+    exec_type: "kolla_barbican_worker_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      # Healthcheck tools (ss) query TCP socket diagnostics
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "unlabeled_t (tcp_socket (getattr read write))"
+
+  # ----------------------------------------
+  # Barbican Keystone Listener
+  # ----------------------------------------
+  barbican_keystone_listener:
+    enabled: "{{ enable_barbican | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Barbican Keystone Listener"
+    domain: "kolla_barbican_keystone_listener_t"
+    exec_type: "kolla_barbican_keystone_listener_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      # Keystone notifications endpoint (port 5000)
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      # POSIX semaphores in /dev/shm for multiprocessing IPC
+      - "container_file_t (file (create read write unlink link))"
+      - "container_file_t (dir (add_name remove_name write))"
+      # Healthcheck tools (ss) query TCP socket diagnostics
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "unlabeled_t (tcp_socket (getattr read write))"

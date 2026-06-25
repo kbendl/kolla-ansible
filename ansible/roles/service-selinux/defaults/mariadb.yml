@@ -1,0 +1,21 @@
+---
+kolla_selinux_policies_mariadb:
+  mariadb:
+    _helpers:
+      - bootstrap_mariadb
+    enabled: "{{ enable_mariadb | default(true) | bool }}"
+    # MariaDB typically runs on the core control plane
+    groups:
+      - "control"
+    description: "Dedicated SELinux domain for MariaDB Galera Cluster"
+    domain: "kolla_mariadb_t"
+    exec_type: "kolla_mariadb_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "mysqld_port_t (tcp_socket (name_bind name_connect))"
+      - "tram_port_t (tcp_socket (name_bind))"
+      - "self (tcp_socket (listen))"
+      - "node_t (tcp_socket (node_bind))"
+      - "self (process (setrlimit))"
+      - "sysfs_t (file (read open getattr))"
+      - "proc_t (file (read open getattr))"

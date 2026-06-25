@@ -1,0 +1,22 @@
+---
+kolla_selinux_policies_letsencrypt:
+  letsencrypt_lego:
+    enabled: "{{ enable_letsencrypt | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for LetsEncrypt Lego ACME client"
+    domain: "kolla_letsencrypt_lego_t"
+    exec_type: "kolla_letsencrypt_lego_exec_t"
+    allow_rules:
+      - "self (capability (net_bind_service))"
+      - "port_t (tcp_socket (name_bind name_connect))"
+
+  letsencrypt_webserver:
+    enabled: "{{ enable_letsencrypt | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for LetsEncrypt webroot webserver"
+    domain: "kolla_letsencrypt_webserver_t"
+    exec_type: "kolla_letsencrypt_webserver_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"

@@ -1,0 +1,65 @@
+---
+# EXAMPLE ONLY - DO NOT ENABLE IN PRODUCTION.
+#
+# How to run a container with unconfined-equivalent privileges WHILE still
+# writing audit information tagged with its security_opt label. The
+# example service container name is "mycontainer".
+#
+# The mechanism is a *permissive* domain, not a pile of allow rules:
+#
+#   1. The container is launched with the security_opt label
+#      `label=type:kolla_mycontainer_t`. This is auto-generated from the
+#      container name `mycontainer` by
+#      module_utils/kolla_container_worker.py::_effective_security_opt()
+#      (or set explicitly in the container's own service defaults).
+#   2. `permissive: true` renders `(typepermissive kolla_mycontainer_t)`
+#      in the CIL module, so the domain is *not enforced*: nothing is blocked,
+#      giving unconfined-equivalent privileges.
+#   3. Because the domain is permissive (not silently allowed), every access
+#      that the enforcing policy would have denied is still written to the
+#      audit log as an AVC `permissive=1` record, and has the
+#      security_opt label.
+#
+# Permissive mode preserves the audit trail while removing enforcement.
+#
+# Inert by default: `enable_mycontainer` is unset (enabled=false).
+# `groups` matches no standard inventory group and no CIL is generated/applied.
+# Nothing is installed unless you opt in.
+
+kolla_selinux_policies_mycontainer:
+  mycontainer:
+    enabled: "{{ enable_mycontainer | default(false) | bool }}"
+    permissive: true
+    # If not definedm the _t domain and associated exec_type gather
+    # the default value from the container name in the template.
+    # domain: "kolla_mycontainer_t"
+    # exec_type: "kolla_mycontainer_exec_t"
+    groups:
+      - "control"
+      # at your discressions
+    description: "EXAMPLE: permissive (unconfined) with full audit logging"
+    # Permissive: log-and-allow. Renders (typepermissive kolla_mycontainer_t).
+    # No allow rules are needed while permissive (the domain is not enforced).
+    # If you later drop `permissive`, add allow_rules here for the accesses you
+    # actually want to permit under enforcement.
+    allow_rules: []
+  mycontainer_api:
+    # domain: "kolla_mycontainer_t"
+    # exec_type: "kolla_mycontainer_exec_t"
+    enabled: "{{ enable_mycontainer | default(false) | bool }}"
+    permissive: true
+    groups:
+      - "control"
+    description: "EXAMPLE: permissive (unconfined) with full audit logging"
+    # Renders (typepermissive kolla_mycontainer_api_t).
+    allow_rules: []
+  foobar_helper:
+    # domain: "kolla_foobar_helper_t"
+    # exec_type: "kolla_foobar_helper_exec_t"
+    enabled: "{{ enable_mycontainer | default(false) | bool }}"
+    permissive: true
+    groups:
+      - "control"
+    description: "Allow weird foobar container to run with full audit logging"
+    # Renders (typepermissive kolla_foobar_helper_t).
+    allow_rules: []
