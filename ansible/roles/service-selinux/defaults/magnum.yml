@@ -1,0 +1,28 @@
+---
+kolla_selinux_policies_magnum:
+  magnum_api:
+    _helpers:
+      - magnum_bootstrap
+    enabled: "{{ enable_magnum | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Magnum API service"
+    domain: "kolla_magnum_api_t"
+    exec_type: "kolla_magnum_api_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "memcache_port_t (tcp_socket (name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+
+  magnum_conductor:
+    enabled: "{{ enable_magnum | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Magnum Conductor"
+    domain: "kolla_magnum_conductor_t"
+    exec_type: "kolla_magnum_conductor_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"

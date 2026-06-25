@@ -1,0 +1,43 @@
+---
+# Render every enabled policy's CIL file locally on the controller
+# (localhost), once per play. `_enabled_policies` is flattened from the
+# centralized/decentralized `kolla_selinux_policies_<service>` vars in
+# deploy.yml. The template is unchanged; only the render destination moves
+# off the target host into `selinux_local_build_dir`.
+#
+# Local change detection relies on `template`'s own content diff against the
+# persisted local file: a policy whose rendered CIL is unchanged is reported
+# as `not changed` and skipped at push time. The resulting `_changed_cil_files`
+# fact is shared with every host via `delegate_facts` on localhost.
+- name: Ensure local CIL build directory exists
+  ansible.builtin.file:
+    path: "{{ selinux_local_build_dir }}"
+    state: directory
+    mode: '0750'
+  delegate_to: localhost
+  run_once: true
+
+- name: Render all enabled CIL policies locally
+  ansible.builtin.template:
+    src: kolla_selinux_profile.cil.j2
+    dest: "{{ selinux_local_build_dir }}/kolla_{{ policy.key }}.cil"
+    mode: '0644'
+  delegate_to: localhost
+  run_once: true
+  become: false
+  loop: "{{ _enabled_policies }}"
+  loop_control:
+    loop_var: policy
+  register: _render
+
+- name: Determine locally changed CIL files
+  ansible.builtin.set_fact:
+    _changed_cil_files: >-
+      {{ _render.results | selectattr('changed')
+         | map(attribute='policy')
+         | map(attribute='key')
+         | map('regex_replace', '^', 'kolla_')
+         | list }}
+  delegate_to: localhost
+  delegate_facts: true
+  run_once: true

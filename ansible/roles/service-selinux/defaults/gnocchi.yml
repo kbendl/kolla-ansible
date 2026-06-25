@@ -1,0 +1,57 @@
+---
+kolla_selinux_policies_gnocchi:
+  gnocchi_api:
+    enabled: "{{ enable_gnocchi | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Gnocchi API service"
+    domain: "kolla_gnocchi_api_t"
+    exec_type: "kolla_gnocchi_api_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "ephemeral_port_t (tcp_socket (name_connect))"
+      - "unreserved_port_t (tcp_socket (name_connect))"
+      - "redis_port_t (tcp_socket (name_connect))"
+      - "memcache_port_t (tcp_socket (name_connect))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "unlabeled_t (tcp_socket (read write))"
+      - "node_t (tcp_socket (node_bind))"
+      - "self (tcp_socket (listen))"
+      - "unreserved_port_t (tcp_socket (name_bind))"
+      - "proc_t (file (ioctl))"
+
+  gnocchi_metricd:
+    enabled: "{{ enable_gnocchi | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Gnocchi Metric Daemon"
+    domain: "kolla_gnocchi_metricd_t"
+    exec_type: "kolla_gnocchi_metricd_exec_t"
+    allow_rules:
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "redis_port_t (tcp_socket (name_connect))"
+      - "unlabeled_t (tcp_socket (getattr read write))"
+      - "node_t (tcp_socket (node_bind))"
+      - "proc_t (file (ioctl))"
+
+  gnocchi_statsd:
+    enabled: "{{ enable_gnocchi | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Gnocchi Statsd endpoint"
+    domain: "kolla_gnocchi_statsd_t"
+    exec_type: "kolla_gnocchi_statsd_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "port_t (udp_socket (name_bind))"
+      - "proc_t (file (read open getattr))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "node_t (tcp_socket (node_bind))"
+      - "proc_t (file (ioctl))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "node_t (udp_socket (node_bind))"
+      - "statsd_port_t (udp_socket (name_bind))"

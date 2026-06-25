@@ -1,0 +1,31 @@
+enable_selinux: true
+
+# Dedicated flag controlling Docker's daemon-level SELinux state. Defaults to
+# the global enable_selinux, but may be overridden independently.
+docker_selinux_enabled: "{{ enable_selinux | bool }}"
+
+# Inject selinux-enabled into the openstack.kolla.docker role's
+# docker_custom_config, which is merged last into /etc/docker/daemon.json and
+# triggers a daemon restart. Declarative and bidirectional: `false` explicitly
+# disables SELinux (Docker treats false as equivalent to an absent key), so
+# toggling enable_selinux off disables SELinux on the next run. Applied
+# whenever the docker role runs, so docker comes up with the correct SELinux
+# state before any container is started - independent of play/tag ordering.
+#
+# NOTE: defining docker_custom_config directly in globals.yml (extra vars)
+# overrides this entirely; include selinux-enabled yourself if you do.
+docker_custom_config: "{{ {'selinux-enabled': docker_selinux_enabled | bool} }}"
+
+# SELinux tooling packages, installed via the openstack.kolla.packages role
+# during the baremetal phase (before the container runtime). This replaces the
+# collection's `redhat_pkg_install` default, so the base list is reproduced
+# here; the SELinux packages are only added when enable_selinux is true.
+redhat_pkg_install:
+  - git
+  - iputils
+  - "kernel-modules-extra-matched"
+  - sudo
+  - "{% if enable_selinux | bool %}policycoreutils-python-utils{% endif %}"
+  - "{% if enable_selinux | bool %}setroubleshoot-server{% endif %}"
+  - "{% if enable_selinux | bool %}setools-console{% endif %}"
+  - "{% if enable_selinux | bool %}container-selinux{% endif %}"

@@ -1,0 +1,26 @@
+#!/bin/bash
+# Determine which CIL policy modules need (re)install and print them, one per
+# line. A module needs installed when either:
+#   - its .cil checksum differs from the stored .cil.sha256 sidecar (stale), or
+#   - it is not present in the loaded policy (`semodule -l`).
+set -euo pipefail
+cd "{{ selinux_profile_build_dir }}"
+
+shopt -s nullglob
+loaded="$(semodule -l 2>/dev/null | awk '{print $1}' || true)"
+
+for cil in kolla_*.cil; do
+    name="${cil%.cil}"
+    newsum="$(sha256sum "$cil" | cut -d' ' -f1)"
+    oldsum=""
+    [ -f "${name}.cil.sha256" ] && oldsum="$(cat "${name}.cil.sha256")"
+
+    if [ "$newsum" != "$oldsum" ]; then
+        echo "$name"
+        continue
+    fi
+
+    if ! echo "$loaded" | grep -qxF "$name"; then
+        echo "$name"
+    fi
+done

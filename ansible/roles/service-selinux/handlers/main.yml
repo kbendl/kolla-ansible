@@ -1,0 +1,4 @@
+---
+# No handlers: the docker daemon restart on config change is owned by the
+# openstack.kolla.docker role (its own `Restart docker` handler fires when
+# config.yml rewrites /etc/docker/daemon.json).

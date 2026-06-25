@@ -1,0 +1,266 @@
+---
+
+kolla_selinux_policies_prometheus:
+  # Changed key from 'prometheus_server' to 'prometheus' to fix the output filename
+  prometheus:
+    enabled: "{{ enable_prometheus | default(true) | bool }}"
+    # Changed 'controllers' to 'control' to match Kolla's internal inventory mapping
+    groups:
+      - "monitoring"
+      - "control"
+    description: "SELinux domain for Prometheus Time-Series Database"
+    allow_rules:
+      # Allow Prometheus to listen for incoming queries (e.g., from Grafana)
+      - "port_t (tcp_socket (name_bind))"
+      - "node_t (tcp_socket (node_bind))"
+      # Allow Prometheus to initiate outbound connections to scrape endpoints across the cluster
+      - "port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "unreserved_port_t (tcp_socket (name_connect))"
+      - "hplip_port_t (tcp_socket (name_connect))"
+      - "self (tcp_socket (listen))"
+      - "tor_port_t (tcp_socket (name_connect))"
+      - "unreserved_port_t (tcp_socket (name_bind))"
+    interfaces:
+      # Docker generates label=type:kolla_prometheus_server_t from the
+      # container_name "prometheus_server", but our domain is kolla_prometheus_t.
+      - "typealias kolla_prometheus_t alias kolla_prometheus_server_t;"
+
+  prometheus_node_exporter:
+    enabled: "{{ enable_prometheus_node_exporter | default(true) | bool }}"
+    # Node exporter runs everywhere, 'compute', 'control', 'network', 'storage'
+    # Kolla uses 'baremetal' or 'common' for all nodes, but let's list the specific targets
+    groups:
+      - "seed"
+      - "prometheus-node-exporter"
+
+    description: "SELinux domain for Prometheus Node Exporter"
+    domain: "kolla_node_exporter_t"
+    exec_type: "kolla_node_exporter_exec_t"
+    allow_rules:
+    # Allow the service to bind to its default port (9100)
+      - "port_t (tcp_socket (name_bind listen accept name_connect))"
+    # Allow the process to read system metrics from /proc and /sys
+      - "self (capability (dac_read_search sys_ptrace sys_admin))"
+      - "proc_t (dir (read getattr search))"
+      - "proc_t (file (read open getattr))"
+      - "proc_t (lnk_file (read getattr))"
+      - "sysfs_t (dir (read getattr search))"
+      - "sysfs_t (file (read open getattr))"
+      - "sysfs_t (lnk_file (read getattr))"
+      # /proc/mdstat (RAID/md device status)
+      - "proc_mdstat_t (file (read open getattr))"
+      - "node_t (tcp_socket (node_bind))"
+      - "hplip_port_t (tcp_socket (name_bind))"
+      - "self (tcp_socket (listen))"
+    interfaces:
+      # Docker generates label=type:kolla_prometheus_node_exporter_t from the
+      # container_name "prometheus_node_exporter", but our domain is kolla_node_exporter_t.
+      - "typealias kolla_node_exporter_t alias kolla_prometheus_node_exporter_t;"
+
+  prometheus_mysqld_exporter:
+    enabled: "{{ enable_prometheus_mysqld_exporter | default(true) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Prometheus MySQL Exporter"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "unreserved_port_t (tcp_socket (name_bind))"
+      - "self (tcp_socket (listen))"
+
+  prometheus_memcached_exporter:
+    enabled: "{{ enable_prometheus_memcached_exporter | default(true) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Prometheus Memcached Exporter"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "memcache_port_t (tcp_socket (name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "tor_port_t (tcp_socket (name_bind))"
+      - "self (tcp_socket (listen))"
+
+  prometheus_valkey_exporter:
+    enabled: "{{ enable_prometheus_valkey_exporter | default(false) | bool }}"
+    groups:
+      - "prometheus-valkey-exporter"
+    description: "SELinux domain for Prometheus Valkey Exporter"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "redis_port_t (tcp_socket (name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "unreserved_port_t (tcp_socket (name_bind))"
+      - "self (tcp_socket (listen))"
+
+  prometheus_alertmanager:
+    enabled: "{{ enable_prometheus_alertmanager | default(true) | bool }}"
+    # Changed 'controllers' to 'control'
+    groups:
+      - "monitoring"
+    description: "SELinux domain for Prometheus Alertmanager"
+    domain: "kolla_alertmanager_t"
+    exec_type: "kolla_alertmanager_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "unreserved_port_t (tcp_socket (name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "unreserved_port_t (tcp_socket (name_bind))"
+      - "self (tcp_socket (listen))"
+    interfaces:
+      # Docker generates label=type:kolla_prometheus_alertmanager_t from the
+      # container_name "prometheus_alertmanager", but our domain is kolla_alertmanager_t.
+      - "typealias kolla_alertmanager_t alias kolla_prometheus_alertmanager_t;"
+
+  # prometheus_cadvisor
+  # is part of the "telemetry" stack, but adding it here.
+  prometheus_cadvisor:
+    enabled: "{{ enable_cadvisor | default(true) | bool }}"
+    # cAdvisor must run on every node running containers across the se-- cluster
+    groups:
+      - "control"
+    description: "SELinux domain for Prometheus cAdvisor Telemetry Agent"
+    domain: "kolla_prometheus_cadvisor_t"
+    exec_type: "kolla_cadvisor_exec_t"
+    allow_rules:
+      # Bind to the cAdvisor port for Prometheus scraping
+      - "port_t (tcp_socket (name_bind name_connect))"
+
+      # Core privileges to read host OS process and cgroup data
+      - "self (capability (dac_read_search sys_ptrace sys_admin))"
+
+      # Deep read access to /proc and /sys for hardware/kernel metrics
+      - "proc_t (dir (read getattr search))"
+      - "proc_t (file (read open getattr))"
+      - "proc_t (lnk_file (read getattr))"
+      - "sysfs_t (dir (read getattr search))"
+      - "sysfs_t (file (read open getattr))"
+      - "cgroup_t (dir (watch))"
+      - "sysfs_t (lnk_file (read getattr))"
+
+      # Access to container engine sockets and storage backends
+      - "var_run_t (dir (search))"
+      - "var_run_t (sock_file (write))"
+      - "container_var_lib_t (dir (read getattr search))"
+      - "container_var_run_t (sock_file (write))"
+      - "container_runtime_t (unix_stream_socket (connectto))"
+      - "self (tcp_socket (listen))"
+      - "node_t (tcp_socket (node_bind))"
+      - "unreserved_port_t (tcp_socket (name_bind))"
+      - "systemd_userdbd_t (unix_stream_socket (connectto))"
+      - "systemd_userdbd_runtime_t (sock_file (write))"
+      - "system_dbusd_t (unix_stream_socket (connectto))"
+      - "system_dbusd_var_run_t (sock_file (write))"
+    interfaces:
+      # container_name is 'prometheus_cadvisor', auto-label matches
+      # kolla_prometheus_cadvisor_t, the primary domain type.
+      - "typealias kolla_prometheus_cadvisor_t alias kolla_cadvisor_t;"
+
+  prometheus_libvirt_exporter:
+    enabled: "{{ enable_prometheus_libvirt_exporter | default(true) | bool }}"
+    # Runs exclusively on nodes acting as hypervisors (compute plane)
+    groups:
+      - "compute"
+      - "control"
+    description: "SELinux domain for Prometheus Libvirt Exporter"
+    domain: "kolla_prometheus_libvirt_exporter_t"
+    exec_type: "kolla_prometheus_libvirt_exec_t"
+    allow_rules:
+      # Bind to the exporter port for Prometheus server scraping
+      - "port_t (tcp_socket (name_bind name_connect))"
+      # Traverse the /var/run/libvirt directory and write to the libvirt socket
+      - "var_run_t (dir (getattr search))"
+      - "var_run_t (sock_file (getattr write))"
+      - "proc_t (file (read open getattr))"
+      - "self (tcp_socket (listen))"
+      - "node_t (tcp_socket (node_bind))"
+      - "unreserved_port_t (tcp_socket (name_bind))"
+      - "kolla_nova_libvirt_t (unix_stream_socket (connectto))"
+      - "virt_var_run_t (sock_file (write))"
+    interfaces:
+      # container_name "prometheus_libvirt_exporter" now matches the primary
+      # domain kolla_prometheus_libvirt_exporter_t.  Alias preserved for
+      # backward compatibility.
+      - "typealias kolla_prometheus_libvirt_exporter_t alias kolla_prometheus_libvirt_t;"
+
+  prometheus_blackbox_exporter:
+    enabled: "{{ enable_prometheus_blackbox_exporter | default(false) | bool }}"
+    groups:
+      - "prometheus-blackbox-exporter"
+    description: "SELinux domain for Prometheus Blackbox Exporter"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "self (capability (net_raw))"
+      - "proc_t (file (read open getattr))"
+      - "osapi_compute_port_t (tcp_socket (name_connect))"
+      - "redis_port_t (tcp_socket (name_connect))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      - "glance_port_t (tcp_socket (name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "neutron_port_t (tcp_socket (name_connect))"
+      - "unreserved_port_t (tcp_socket (name_connect))"
+      - "soundd_port_t (tcp_socket (name_connect))"
+      - "http_port_t (tcp_socket (name_connect))"
+      - "ntop_port_t (tcp_socket (name_connect))"
+      - "wap_wsp_port_t (tcp_socket (name_connect))"
+      - "tor_port_t (tcp_socket (name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "unreserved_port_t (tcp_socket (name_bind))"
+      - "self (tcp_socket (listen))"
+
+  prometheus_openstack_exporter:
+    enabled: "{{ enable_prometheus_openstack_exporter | default(false) | bool }}"
+    groups:
+      - "prometheus-openstack-exporter"
+    description: "SELinux domain for Prometheus OpenStack Exporter"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      - "unreserved_port_t (tcp_socket (name_connect))"
+      - "glance_port_t (tcp_socket (name_connect))"
+      - "neutron_port_t (tcp_socket (name_connect))"
+      - "osapi_compute_port_t (tcp_socket (name_connect))"
+      - "tor_port_t (tcp_socket (name_connect))"
+      - "self (tcp_socket (listen))"
+      - "node_t (tcp_socket (node_bind))"
+      - "unreserved_port_t (tcp_socket (name_bind))"
+
+  prometheus_openstack_network_exporter:
+    enabled: "{{ enable_prometheus_openstack_network_exporter | default(false) | bool }}"
+    groups:
+      - "prometheus-openstack-network-exporter"
+    description: "SELinux domain for Prometheus OpenStack Network Exporter"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "container_var_run_t (file (read open getattr))"
+      - "container_var_run_t (sock_file (write))"
+      - "container_var_run_t (dir (read getattr search))"
+      - "spc_t (dir (read getattr search))"
+      - "spc_t (file (read open getattr))"
+      - "node_t (tcp_socket (node_bind))"
+      - "unreserved_port_t (tcp_socket (name_bind))"
+      - "self (tcp_socket (listen))"
+      - "kolla_openvswitch_vswitchd_t (dir (read))"
+      - "kolla_openvswitch_vswitchd_t (file (read open))"
+      - "kolla_openvswitch_vswitchd_t (unix_stream_socket (connectto))"
+      - "kolla_openvswitch_db_t (unix_stream_socket (connectto))"
+
+  prometheus_elasticsearch_exporter:
+    enabled: "{{ enable_prometheus_elasticsearch_exporter | default(false) | bool }}"
+    groups:
+      - "prometheus-elasticsearch-exporter"
+    description: "SELinux domain for Prometheus Elasticsearch Exporter"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind listen accept name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "wap_wsp_port_t (tcp_socket (name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "unreserved_port_t (tcp_socket (name_bind))"
+      - "self (tcp_socket (listen))"

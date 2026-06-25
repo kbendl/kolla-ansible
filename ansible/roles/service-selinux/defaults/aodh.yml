@@ -1,0 +1,70 @@
+---
+aodh_selinux_enable: true
+kolla_selinux_policies_aodh:
+  aodh_api:
+    _helpers:
+      - bootstrap_aodh
+    enabled: "{{ enable_aodh | default(true) | bool }}"
+    groups:
+      - "control"
+    description: "Dedicated SELinux domain for Aodh API"
+    domain: "kolla_aodh_api_t"
+    exec_type: "kolla_aodh_api_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "ephemeral_port_t (tcp_socket (name_connect))"
+      - "unreserved_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr ioctl))"
+      - "node_t (tcp_socket (node_bind))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "self (tcp_socket (listen))"
+      - "unreserved_port_t (tcp_socket (name_bind))"
+
+  aodh_notifier:
+    enabled: "{{ enable_aodh | default(true) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Aodh Notification Agent"
+    domain: "kolla_aodh_notifier_t"
+    exec_type: "kolla_aodh_notifier_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      - "unreserved_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr ioctl))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "node_t (tcp_socket (node_bind))"
+      - "unlabeled_t (tcp_socket (getattr read write))"
+
+  aodh_listener:
+    enabled: "{{ enable_aodh | default(true) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Aodh Event Listener"
+    domain: "kolla_aodh_listener_t"
+    exec_type: "kolla_aodh_listener_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      - "unreserved_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr ioctl))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "node_t (tcp_socket (node_bind))"
+
+  aodh_evaluator:
+    enabled: "{{ enable_aodh | default(true) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Aodh Alarm Evaluator"
+    domain: "kolla_aodh_evaluator_t"
+    exec_type: "kolla_aodh_evaluator_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      - "unreserved_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr ioctl))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "node_t (tcp_socket (node_bind))"

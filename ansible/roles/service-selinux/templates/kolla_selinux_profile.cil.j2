@@ -1,0 +1,96 @@
+; ==========================================================
+; Kolla Custom SELinux Profile: {{ policy.key }}
+; Description: {{ policy.value.description }}
+; Rendered directly as CIL; installed with `semodule -i <name>.cil`.
+; ==========================================================
+
+{# WARNING: `domain` and `exec_type` default to `kolla_<key>_t` /
+   `kolla_<key>_exec_t`, which are derived from the policy key.
+   This enforces a `kolla_<name>_t` policy name convention. Some
+   services push containers that have unrelated names (e.g.
+   loadbalancer: [keepalived, haproxy])
+   Those containers MUST set `domain` and `exec_type` explicitly
+   in the policy variables. #}
+{% set _domain = policy.value.domain | default('kolla_' ~ policy.key ~ '_t') %}
+{% set _exec_type = policy.value.exec_type | default('kolla_' ~ policy.key ~ '_exec_t') %}
+
+; ----------------------------------------------------------
+; Helper Container Type Aliases
+; Each alias lets a one-shot helper/bootstrap container
+; reuse this service's SELinux
+; domain without needing its own separate policy.
+; ----------------------------------------------------------
+{% for helper_name in policy.value._helpers | default([]) %}
+(typealias kolla_{{ helper_name }}_t)
+(typealiasactual kolla_{{ helper_name }}_t {{ _domain }})
+{% endfor %}
+
+; ----------------------------------------------------------
+; Domain Definition & Transition
+; ----------------------------------------------------------
+(type {{ _domain }})
+(roletype object_r {{ _domain }})
+(type {{ _exec_type }})
+(roletype object_r {{ _exec_type }})
+
+(typeattributeset container_domain ({{ _domain }}))
+(typeattributeset svirt_sandbox_domain ({{ _domain }}))
+(typeattributeset daemon ({{ _domain }}))
+(typeattributeset domain ({{ _domain }}))
+(typeattributeset corenet_unlabeled_type ({{ _domain }}))
+(typeattributeset direct_init_entry ({{ _exec_type }}))
+(typeattributeset entry_type ({{ _exec_type }}))
+(typeattributeset exec_type ({{ _exec_type }}))
+(typeattributeset file_type ({{ _exec_type }}))
+(typeattributeset non_security_file_type ({{ _exec_type }}))
+(typeattributeset non_auth_file_type ({{ _exec_type }}))
+
+(allow {{ _domain }} {{ _exec_type }} (file (entrypoint)))
+(allow {{ _domain }} {{ _exec_type }} (file (ioctl read getattr lock map execute open)))
+(typetransition initrc_domain {{ _exec_type }} process {{ _domain }})
+(allow container_runtime_t {{ _exec_type }} (file (ioctl read getattr map execute open)))
+(allow container_runtime_t {{ _domain }} (process (transition)))
+(typetransition container_runtime_t {{ _exec_type }} process {{ _domain }})
+
+{% if policy.value.permissive | default(false) | bool %}
+; ----------------------------------------------------------
+; Permissive Mode
+; ----------------------------------------------------------
+; Log every would-be denial (AVC permissive=1) but do not enforce, so the
+; container keeps unconfined-equivalent privileges while its security_opt
+; label (label=type:<domain>) still attributes each audit record.
+(typepermissive {{ _domain }})
+{% endif %}
+
+; ----------------------------------------------------------
+; Common Sandbox File Access
+; ----------------------------------------------------------
+(allow {{ _domain }} svirt_sandbox_file_t (dir (read search getattr)))
+(allow {{ _domain }} svirt_sandbox_file_t (file (read getattr open)))
+
+; ----------------------------------------------------------
+; Allow Rules
+; ----------------------------------------------------------
+{% for rule in policy.value.allow_rules | default([]) %}
+{%   set _r = rule | trim %}
+{%   if _r.startswith('(allow ') %}
+{{ _r }}
+{%   else %}
+(allow {{ _domain }} {{ _r }})
+{%   endif %}
+{% endfor %}
+
+; ----------------------------------------------------------
+; Interfaces
+; ----------------------------------------------------------
+{% for iface in policy.value.interfaces | default([]) %}
+{%   set _iface = iface | trim %}
+{%   if _iface | regex_search('^[A-Za-z0-9_]+\s*\(') %}
+{{ _unsupported_refpolicy_interface_call }}
+{%   elif _iface | regex_search('^typealias\s+\S+\s+alias\s+\S+;?$') %}
+{{ _iface
+   | regex_replace('^typealias\s+(\S+)\s+alias\s+([^;]+?)\s*;?\s*$', '(typealias \\2)\n(typealiasactual \\2 \\1)') }}
+{%   else %}
+{{ _unrecognized_interface_entry }}
+{%   endif %}
+{% endfor %}

@@ -1,0 +1,36 @@
+---
+kolla_selinux_policies_trove:
+  trove_api:
+    enabled: "{{ enable_trove | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Trove API service (DBaaS)"
+    domain: "kolla_trove_api_t"
+    exec_type: "kolla_trove_api_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+
+  trove_conductor:
+    enabled: "{{ enable_trove | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Trove Conductor"
+    domain: "kolla_trove_conductor_t"
+    exec_type: "kolla_trove_conductor_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+
+  trove_taskmanager:
+    enabled: "{{ enable_trove | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Trove Task Manager"
+    domain: "kolla_trove_taskmanager_t"
+    exec_type: "kolla_trove_taskmanager_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"

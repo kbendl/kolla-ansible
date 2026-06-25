@@ -1,0 +1,27 @@
+---
+kolla_selinux_policies_ovs_dpdk:
+  ovsdpdk_db:
+    enabled: "{{ enable_ovs_dpdk | default(false) | bool }}"
+    groups:
+      - "compute"
+    description: "SELinux domain for OVS-DPDK Database"
+    domain: "kolla_ovsdpdk_db_t"
+    exec_type: "kolla_ovsdpdk_db_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "proc_t (file (read open getattr))"
+
+  ovsdpdk_vswitchd:
+    enabled: "{{ enable_ovs_dpdk | default(false) | bool }}"
+    groups:
+      - "compute"
+    description: "SELinux domain for OVS-DPDK vSwitch Daemon"
+    domain: "kolla_ovsdpdk_vswitchd_t"
+    exec_type: "kolla_ovsdpdk_vswitchd_exec_t"
+    allow_rules:
+      - "self (capability (net_admin sys_admin ipc_lock))"
+      - "proc_t (file (read open getattr))"
+      - "device_t (chr_file (read write open ioctl))"
+      - "hugetlbfs_t (file (read write open getattr map))"
+      - "sysfs_t (dir (read search getattr))"
+      - "sysfs_t (file (read open getattr))"

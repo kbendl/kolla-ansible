@@ -1,0 +1,26 @@
+---
+kolla_selinux_policies_fluentd:
+  fluentd:
+    enabled: "{{ enable_fluentd | default(true) | bool }}"
+    groups:
+      - "common"
+    description: "SELinux domain for Fluentd Log Shipper"
+    domain: "kolla_fluentd_t"
+    exec_type: "kolla_fluentd_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "wap_wsp_port_t (tcp_socket (name_connect))"
+      - "var_log_t (dir (read search getattr))"
+      - "var_log_t (file (read open getattr))"
+      # Explicit access to the host audit logs for OpenSearch centralization
+      - "auditd_log_t (dir (read search getattr))"
+      - "auditd_log_t (file (read open getattr))"
+      - "http_port_t (tcp_socket (name_connect))"
+      - "self (tcp_socket (listen))"
+      - "node_t (tcp_socket (node_bind))"
+      - "node_t (udp_socket (node_bind))"
+      - "proc_t (file (open read))"
+      - "unreserved_port_t (tcp_socket (name_bind))"
+      - "unreserved_port_t (udp_socket (name_bind))"
+      - "var_log_t (dir (watch))"
+      - "var_log_t (file (map))"

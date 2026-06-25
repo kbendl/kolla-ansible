@@ -1,0 +1,82 @@
+---
+kolla_selinux_policies_ironic:
+  ironic_api:
+    _helpers:
+      - ironic_bootstrap
+    enabled: "{{ enable_ironic | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Ironic API service"
+    domain: "kolla_ironic_api_t"
+    exec_type: "kolla_ironic_api_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "memcache_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+
+  ironic_conductor:
+    enabled: "{{ enable_ironic | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Ironic Conductor service"
+    domain: "kolla_ironic_conductor_t"
+    exec_type: "kolla_ironic_conductor_exec_t"
+    allow_rules:
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "tftp_port_t (udp_socket (node_bind))"
+      - "proc_t (file (read open getattr))"
+
+  ironic_tftp:
+    enabled: "{{ enable_ironic | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Ironic TFTP server"
+    domain: "kolla_ironic_tftp_t"
+    exec_type: "kolla_ironic_tftp_exec_t"
+    allow_rules:
+      - "tftp_port_t (udp_socket (name_bind))"
+
+  ironic_http:
+    enabled: "{{ enable_ironic | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Ironic HTTP boot server"
+    domain: "kolla_ironic_http_t"
+    exec_type: "kolla_ironic_http_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+
+  ironic_dnsmasq:
+    enabled: "{{ enable_ironic | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Ironic dnsmasq (DHCP/TFTP)"
+    domain: "kolla_ironic_dnsmasq_t"
+    exec_type: "kolla_ironic_dnsmasq_exec_t"
+    allow_rules:
+      - "self (capability (net_admin net_raw setuid setgid))"
+      - "port_t (tcp_socket (name_bind))"
+      - "tftp_port_t (udp_socket (name_bind))"
+
+  ironic_pxe_filter:
+    enabled: "{{ enable_ironic | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Ironic PXE filter"
+    domain: "kolla_ironic_pxe_filter_t"
+    exec_type: "kolla_ironic_pxe_filter_exec_t"
+    allow_rules:
+      - "self (capability (net_admin net_raw))"
+      - "port_t (tcp_socket (name_bind))"
+
+  ironic_prometheus_exporter:
+    enabled: "{{ enable_ironic | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Ironic Prometheus exporter"
+    domain: "kolla_ironic_prometheus_exporter_t"
+    exec_type: "kolla_ironic_prometheus_exporter_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"

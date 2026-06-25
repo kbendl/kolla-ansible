@@ -1,0 +1,24 @@
+---
+kolla_selinux_policies_valkey:
+  valkey:
+    _helpers: []
+    enabled: "{{ enable_valkey | default(true) | bool }}"
+    groups:
+      - "control"
+    description: "Dedicated SELinux domain for Valkey (Redis-compatible)"
+    domain: "kolla_valkey_t"
+    exec_type: "kolla_valkey_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "redis_port_t (tcp_socket (name_bind name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "self (tcp_socket (listen))"
+      - "self (process (setrlimit))"
+      - "proc_t (file (read open getattr))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+    interfaces:
+      # The container names are valkey_server and valkey_sentinel;
+      # the auto-generated labels are kolla_valkey_server_t and
+      # kolla_valkey_sentinel_t.  Alias both back to our domain.
+      - "typealias kolla_valkey_t alias kolla_valkey_server_t;"
+      - "typealias kolla_valkey_t alias kolla_valkey_sentinel_t;"

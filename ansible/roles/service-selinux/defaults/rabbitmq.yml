@@ -1,0 +1,32 @@
+---
+kolla_selinux_policies_rabbitmq:
+  rabbitmq:
+    enabled: "{{ enable_rabbitmq | default(true) | bool }}"
+    # RabbitMQ is a core control plane service
+    groups:
+      - "control"
+    description: "Dedicated SELinux domain for RabbitMQ Message Queue"
+    domain: "kolla_rabbitmq_t"
+    exec_type: "kolla_rabbitmq_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "self (tcp_socket (listen))"
+      # Erlang EPMD uses UDP for node discovery/binding
+      - "node_t (udp_socket (node_bind))"
+      # EPMD also binds to node_t on TCP
+      - "node_t (tcp_socket (node_bind))"
+      # Erlang VM requires access to proc_t for resource monitoring
+      - "proc_t (file (read open getattr))"
+      # Erlang VM requires tmpfs for memory-mapped files (memfd)
+      - "tmpfs_t (file (map execute))"
+      # Erlang Port Mapper Daemon (EPMD), port 4369 - bind + connect
+      - "epmd_port_t (tcp_socket (name_bind name_connect))"
+      # RabbitMQ clustering port (25672) - bind + connect
+      - "rabbitmq_port_t (tcp_socket (name_bind name_connect))"
+      # AMQP/management port (15672) - bind + connect
+      - "amqp_port_t (tcp_socket (name_bind name_connect))"
+      # Healthcheck tools (ss) need to query TCP socket diagnostics
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      # Allow cluster joining
+      - "proc_net_t (file (read))"
+      - "unreserved_port_t (tcp_socket (name_bind name_connect))"

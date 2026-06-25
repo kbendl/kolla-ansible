@@ -1,0 +1,24 @@
+---
+kolla_selinux_policies_proxysql:
+  proxysql:
+    enabled: "{{ enable_proxysql | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for ProxySQL Database Router"
+    domain: "kolla_proxysql_t"
+    exec_type: "kolla_proxysql_exec_t"
+    allow_rules:
+      - "self (capability (setuid setgid sys_resource))"
+      # Required to increase ulimits for massive connection pooling
+      - "self (process (setrlimit))"
+      - "port_t (tcp_socket (name_bind name_connect))"
+      # ProxySQL serves clients on 3306 and connects to backend MySQL/MariaDB instances
+      - "mysqld_port_t (tcp_socket (name_bind name_connect))"
+      # Admin/stats interfaces bind high (unreserved) ports
+      - "unreserved_port_t (tcp_socket (name_bind))"
+      - "node_t (tcp_socket (node_bind))"
+      - "self (tcp_socket (listen))"
+      # Healthcheck tools (pgrep, ss) need /proc access
+      - "proc_t (file (read open))"
+      # Healthcheck tools (ss) need to query TCP socket diagnostics
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"

@@ -1,0 +1,125 @@
+---
+kolla_selinux_policies_designate:
+  designate_api:
+    _helpers:
+      - designate_bootstrap
+    enabled: "{{ enable_designate | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Designate API service"
+    domain: "kolla_designate_api_t"
+    exec_type: "kolla_designate_api_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "memcache_port_t (tcp_socket (name_connect))"
+      - "dns_port_t (tcp_socket (name_connect))"
+      - "ephemeral_port_t (tcp_socket (name_connect))"
+      - "tor_port_t (tcp_socket (name_connect))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "self (tcp_socket (listen))"
+      - "tor_port_t (tcp_socket (name_bind))"
+      - "proc_t (file (ioctl))"
+      - "proc_t (file (read open getattr))"
+
+  designate_backend_bind9:
+    enabled: "{{ enable_designate | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Designate BIND9 backend"
+    domain: "kolla_designate_backend_bind9_t"
+    exec_type: "kolla_designate_backend_bind9_exec_t"
+    allow_rules:
+      - "self (capability (net_bind_service))"
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "dns_port_t (udp_socket (name_bind))"
+      - "proc_t (file (read open getattr))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "dns_port_t (tcp_socket (name_bind))"
+      - "self (tcp_socket (listen))"
+      - "node_t (tcp_socket (node_bind))"
+      - "node_t (udp_socket (node_bind))"
+      - "rndc_port_t (tcp_socket (name_bind))"
+
+  designate_central:
+    enabled: "{{ enable_designate | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Designate Central service"
+    domain: "kolla_designate_central_t"
+    exec_type: "kolla_designate_central_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "redis_port_t (tcp_socket (name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "proc_t (file (ioctl))"
+      - "proc_t (file (read open getattr))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "unlabeled_t (tcp_socket (getattr read setopt write))"
+
+  designate_mdns:
+    enabled: "{{ enable_designate | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Designate mDNS service"
+    domain: "kolla_designate_mdns_t"
+    exec_type: "kolla_designate_mdns_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "port_t (udp_socket (name_bind))"
+      - "node_t (tcp_socket (node_bind))"
+      - "node_t (udp_socket (node_bind))"
+      - "unreserved_port_t (tcp_socket (name_bind))"
+      - "unreserved_port_t (udp_socket (name_bind))"
+      - "self (tcp_socket (listen))"
+      - "proc_t (file (ioctl))"
+      - "proc_t (file (read open getattr))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "unlabeled_t (tcp_socket (getattr read setopt write))"
+
+  designate_producer:
+    enabled: "{{ enable_designate | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Designate Producer"
+    domain: "kolla_designate_producer_t"
+    exec_type: "kolla_designate_producer_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "proc_t (file (ioctl))"
+      - "proc_t (file (read open getattr))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "redis_port_t (tcp_socket (name_connect))"
+      - "unlabeled_t (tcp_socket (getattr read setopt write))"
+
+  designate_sink:
+    enabled: "{{ enable_designate | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Designate Sink"
+    domain: "kolla_designate_sink_t"
+    exec_type: "kolla_designate_sink_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+
+  designate_worker:
+    enabled: "{{ enable_designate | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Designate Worker"
+    domain: "kolla_designate_worker_t"
+    exec_type: "kolla_designate_worker_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "node_t (tcp_socket (node_bind))"
+      - "proc_t (file (ioctl))"
+      - "unlabeled_t (tcp_socket (getattr read setopt write))"

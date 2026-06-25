@@ -1,0 +1,38 @@
+---
+kolla_selinux_policies_cyborg:
+  cyborg_api:
+    enabled: "{{ enable_cyborg | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Cyborg API service"
+    domain: "kolla_cyborg_api_t"
+    exec_type: "kolla_cyborg_api_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+
+  cyborg_agent:
+    enabled: "{{ enable_cyborg | default(false) | bool }}"
+    groups:
+      - "compute"
+    description: "SELinux domain for Cyborg Agent"
+    domain: "kolla_cyborg_agent_t"
+    exec_type: "kolla_cyborg_agent_exec_t"
+    allow_rules:
+      - "self (capability (sys_admin))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "device_t (chr_file (read write open ioctl))"
+
+  cyborg_conductor:
+    enabled: "{{ enable_cyborg | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Cyborg Conductor"
+    domain: "kolla_cyborg_conductor_t"
+    exec_type: "kolla_cyborg_conductor_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"

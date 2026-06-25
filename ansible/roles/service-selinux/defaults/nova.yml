@@ -1,0 +1,233 @@
+---
+kolla_selinux_policies_nova:
+  nova_api:
+    _helpers:
+      - nova_api_bootstrap
+      - nova_api_map_cell0
+      - nova_api_online_data_migrations
+      - nova_upgrade_checks
+    enabled: "{{ enable_nova | default(true) | bool }}"
+    description: "SELinux domain for nova_api"
+    groups:
+      - "control"
+    domain: "kolla_nova_api_t"
+    exec_type: "kolla_nova_api_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "proc_t (file (read open getattr ioctl))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      - "memcache_port_t (tcp_socket (name_connect))"
+      - "ephemeral_port_t (tcp_socket (name_connect))"
+      - "osapi_compute_port_t (tcp_socket (name_connect))"
+      - "self (tcp_socket (listen))"
+      - "osapi_compute_port_t (tcp_socket (name_bind))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+
+  nova_scheduler:
+    enabled: "{{ enable_nova | default(true) | bool }}"
+    description: "SELinux domain for nova_scheduler"
+    groups:
+      - "control"
+    domain: "kolla_nova_scheduler_t"
+    exec_type: "kolla_nova_scheduler_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_connect))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "proc_t (file (ioctl))"
+      - "unreserved_port_t (tcp_socket (name_connect))"
+      - "tmpfs_t (file (open create map link unlink))"
+
+  nova_compute:
+    enabled: "{{ enable_nova_compute | default(true) | bool }}"
+    description: "SELinux domain for nova_compute container"
+    groups:
+      - "compute"
+    domain: "kolla_nova_compute_t"
+    exec_type: "kolla_nova_compute_exec_t"
+    allow_rules:
+      - "self (capability (sys_admin net_admin dac_override))"
+      - "proc_t (file (read open getattr ioctl))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "unreserved_port_t (tcp_socket (name_connect))"
+      - "systemd_logind_sessions_t (dir (read))"
+      - "systemd_logind_sessions_t (file (read open getattr))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "self (process (fork transition siginh rlimitinh noatsecure))"
+      - "container_file_t (file (read open getattr execute))"
+      - "container_file_t (lnk_file (read))"
+      - "container_file_t (dir (read search getattr))"
+      - "fs_t (filesystem (getattr))"
+      - "self (fifo_file (read write getattr ioctl))"
+      - "self (fd (use))"
+      # Kernel socket communication (dbus/nsswitch resolution)
+      - "kernel_t (unix_dgram_socket (sendto))"
+      # D-Bus system bus access for systemd interaction
+      - "system_dbusd_t (unix_stream_socket (connectto))"
+      # systemd-userdbd user/group resolution socket
+      - "systemd_userdbd_runtime_t (sock_file (write))"
+      - "systemd_userdbd_runtime_t (dir (read))"
+      - "systemd_userdbd_runtime_t (lnk_file (read))"
+      - "systemd_userdbd_t (unix_stream_socket (connectto))"
+      # /dev/log socket for container syslog
+      - "devlog_t (sock_file (write))"
+      - "devlog_t (lnk_file (read))"
+      # Node-level socket binding for libvirt migration tunnels
+      - "node_t (tcp_socket (node_bind))"
+      # Keystone authentication endpoint (port 5000)
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      # Libvirt daemon connection (port 16509)
+      - "virt_port_t (tcp_socket (name_connect))"
+      - "kernel_t (unix_stream_socket (connectto))"
+      - "system_dbusd_var_run_t (sock_file (write))"
+
+  nova_libvirt:
+    _helpers:
+      - libvirt_version_check
+    enabled: "{{ enable_nova_compute | default(true) | bool }}"
+    description: "SELinux domain for nova_libvirt container"
+    groups:
+      - "compute"
+    domain: "kolla_nova_libvirt_t"
+    exec_type: "kolla_nova_libvirt_exec_t"
+    allow_rules:
+      - "self (capability (sys_admin sys_ptrace mknod net_admin dac_override ipc_lock))"
+      - "self (process (setrlimit))"
+      - "proc_t (file (read open getattr ioctl))"
+      - "var_run_t (file (read append open lock write create unlink rename setattr))"
+      - "var_run_t (sock_file (write create unlink))"
+      # Read /proc/<pid>/stat of container_t processes for VM management
+      - "container_t (file (read open getattr))"
+      # Read /proc/<pid>/stat of the libvirt exporter (own SELinux domain) for client identity verification
+      # Must use container_domains to avoid chicken vs egg
+      - "container_domain (file (read open getattr))"
+      # Allow container_t processes such as libvirt-exporte to connect to the libvirt socket
+      - "(allow container_t kolla_nova_libvirt_t (unix_stream_socket (connectto)))"
+      # var_run_t directory management (pid files, sockets)
+      - "var_run_t (dir (write remove_name add_name setattr))"
+      # Kernel socket communication (dbus/nsswitch)
+      - "kernel_t (unix_dgram_socket (sendto))"
+      - "kernel_t (unix_stream_socket (connectto))"
+      # D-Bus system bus access
+      - "system_dbusd_t (unix_stream_socket (connectto))"
+      # systemd-userdbd user/group resolution
+      - "systemd_userdbd_runtime_t (sock_file (write))"
+      - "systemd_userdbd_runtime_t (dir (read))"
+      - "systemd_userdbd_runtime_t (lnk_file (read))"
+      - "systemd_userdbd_t (unix_stream_socket (connectto))"
+      # systemd D-Bus runtime socket
+      - "system_dbusd_var_run_t (sock_file (write))"
+      # Syslog and devlog sockets
+      - "syslogd_var_run_t (sock_file (write))"
+      - "devlog_t (sock_file (write))"
+      - "devlog_t (lnk_file (read))"
+      # Memory Type Range Register device (CPU feature detection for VMs)
+      - "mtrr_device_t (file (write))"
+      # Node-level socket binding for migration/VNC tunnels
+      - "node_t (tcp_socket (node_bind))"
+      # Incoming virsh/remote management connections on virt port
+      - "virt_port_t (tcp_socket (name_bind listen))"
+      # - "kolla_ceilometer_compute_t (file (open read))"
+      - "container_domain (file (open read))"
+      - "self (tcp_socket (listen))"
+      - "virt_var_run_t (dir (add_name read remove_name setattr write))"
+      - "virt_var_run_t (file (append create lock open read rename unlink write))"
+      - "virt_var_run_t (sock_file (create unlink write))"
+      - "virt_var_run_t (dir (create))"
+      - "hugetlbfs_t (dir (create))"
+
+  # selinux_policies_nova_cell:
+  nova_conductor:
+    _helpers:
+      - nova_cell_bootstrap
+      - create_cell_nova
+      - nova_list_cells
+      - nova_cell_online_data_migrations
+    enabled: "{{ enable_nova | default(true) | bool }}"
+    description: "SELinux domain for the nova_conductor"
+    groups:
+      - "control"
+    domain: "kolla_nova_conductor_t"
+    exec_type: "kolla_nova_conductor_exec_t"
+    allow_rules:
+      # Conductor primarily needs outbound connections to MariaDB and RabbitMQ
+      - "self (tcp_socket (name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "proc_t (file (read open getattr ioctl))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      - "unreserved_port_t (tcp_socket (name_connect))"
+      - "unlabeled_t (tcp_socket (getattr read write))"
+      - "tmpfs_t (file (open create map link unlink))"
+
+  nova_metadata:
+    enabled: "{{ enable_nova | default(true) | bool }}"
+    description: "SELinux domain for nova_metadata"
+    groups:
+      - "control"
+    domain: "kolla_nova_metadata_t"
+    exec_type: "kolla_nova_metadata_exec_t"
+    allow_rules:
+      - "neutron_port_t (tcp_socket (name_bind name_connect))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      - "memcache_port_t (tcp_socket (name_connect))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "ephemeral_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "self (tcp_socket (listen))"
+      - "node_t (tcp_socket (node_bind))"
+      - "proc_t (file (ioctl))"
+
+  nova_proxy:
+    enabled: "{{ enable_nova | default(true) | bool }}"
+    description: "SELinux domain for nova_proxy"
+    groups:
+      - "control"
+    domain: "kolla_nova_novnc_t"
+    exec_type: "kolla_nova_novnc_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "proc_t (file (read open getattr))"
+      - "geneve_port_t (tcp_socket (name_connect))"
+      - "geneve_port_t (tcp_socket (name_bind))"
+      - "self (tcp_socket (listen))"
+      - "node_t (tcp_socket (node_bind))"
+      - "proc_t (file (ioctl))"
+    interfaces:
+      # The container_name is 'nova_novncproxy', so the auto-generated
+      # label would be kolla_nova_novncproxy_t.  Alias it to our actual
+      # domain kolla_nova_novnc_t.
+      - "typealias kolla_nova_novnc_t alias kolla_nova_novncproxy_t;"
+
+
+  nova_ssh:
+    enabled: "{{ enable_nova_ssh | default(true) | bool }}"
+    # nova_ssh primarily runs on the compute data plane, but we include
+    # control groups for converged node architectures.
+    groups:
+      - "compute"
+      - "control"
+    description: "SELinux domain for Nova SSH service (Instance migrations)"
+    domain: "kolla_nova_ssh_t"
+    exec_type: "kolla_nova_ssh_exec_t"
+    allow_rules:
+      # Bind to the standard (or custom) SSH port for incoming migration tunnels
+      - "ssh_port_t (tcp_socket (name_bind))"
+      - "port_t (tcp_socket (name_connect))"
+      # Required for sshd's internal privilege separation and chroot jailing
+      - "self (capability (chown dac_override fowner fsetid setgid setuid sys_chroot audit_write))"
+      - "self (process (setrlimit))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "proc_t (file (read open getattr))"
+      - "node_t (tcp_socket (node_bind))"
+      - "oa_system_port_t (tcp_socket (name_bind))"
+      - "self (tcp_socket (listen))"

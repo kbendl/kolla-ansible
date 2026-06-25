@@ -1,0 +1,25 @@
+---
+kolla_selinux_policies_cloudkitty:
+  cloudkitty_api:
+    enabled: "{{ enable_cloudkitty | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for CloudKitty API service"
+    domain: "kolla_cloudkitty_api_t"
+    exec_type: "kolla_cloudkitty_api_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"
+
+  cloudkitty_processor:
+    enabled: "{{ enable_cloudkitty | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for CloudKitty Processor"
+    domain: "kolla_cloudkitty_processor_t"
+    exec_type: "kolla_cloudkitty_processor_exec_t"
+    allow_rules:
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"

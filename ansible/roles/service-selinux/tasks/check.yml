@@ -1,0 +1,4 @@
+---
+- name: Checking systems have selinux policies installed
+  ansible.builtin.include_tasks:
+    file: deploy.yml

@@ -1,0 +1,12 @@
+---
+kolla_selinux_policies_etcd:
+  etcd:
+    enabled: "{{ enable_etcd | default(false) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for etcd distributed key-value store"
+    domain: "kolla_etcd_t"
+    exec_type: "kolla_etcd_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "proc_t (file (read open getattr))"

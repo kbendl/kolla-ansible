@@ -1,0 +1,14 @@
+---
+kolla_selinux_policies_cron:
+  cron:
+    _helpers: []
+    enabled: "{{ enable_cron | default(true) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Kolla Cron (logrotate and scheduled tasks)"
+    domain: "kolla_cron_t"
+    exec_type: "kolla_cron_exec_t"
+    allow_rules:
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "memcache_port_t (tcp_socket (name_connect))"
+      - "proc_t (file (read open getattr))"

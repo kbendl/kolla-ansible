@@ -1,0 +1,62 @@
+---
+
+kolla_selinux_policies_keystone:
+  keystone:
+    _helpers:
+      - bootstrap_keystone
+      - keystone_ssh
+    enabled: "{{ enable_keystone | default(true) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Keystone API"
+    domain: "kolla_keystone_t"
+    exec_type: "kolla_keystone_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "proc_t (file (read open getattr ioctl))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "ephemeral_port_t (tcp_socket (name_connect))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "memcache_port_t (tcp_socket (name_connect))"
+      - "self (process (execmem))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "commplex_main_port_t (tcp_socket (name_bind))"
+      - "self (tcp_socket (listen))"
+      - "unreserved_port_t (tcp_socket (name_bind))"
+
+  keystone_api:
+    enabled: "{{ enable_keystone_api | default(true) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Keystone API"
+    domain: "kolla_keystone_api_t"
+    exec_type: "kolla_keystone_api_exec_t"
+    allow_rules:
+      - "port_t (tcp_socket (name_bind name_connect))"
+      - "node_t (tcp_socket (node_bind))"
+      - "proc_t (file (read open getattr ioctl))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "ephemeral_port_t (tcp_socket (name_connect))"
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      - "amqp_port_t (tcp_socket (name_connect))"
+      - "memcache_port_t (tcp_socket (name_connect))"
+      - "self (process (execmem))"
+      - "self (netlink_tcpdiag_socket (nlmsg_read))"
+      - "commplex_main_port_t (tcp_socket (name_bind))"
+      - "self (tcp_socket (listen))"
+
+  keystone_fernet:
+    _helpers:
+      - bootstrap_keystone_fernet
+    enabled: "{{ enable_keystone | default(true) | bool }}"
+    groups:
+      - "control"
+    description: "SELinux domain for Keystone Fernet Key rotation"
+    domain: "kolla_keystone_fernet_t"
+    exec_type: "kolla_keystone_fernet_exec_t"
+    allow_rules:
+      - "self (capability (chown dac_override fowner fsetid))"
+      - "proc_t (file (read open getattr))"
+      - "node_t (tcp_socket (node_bind))"

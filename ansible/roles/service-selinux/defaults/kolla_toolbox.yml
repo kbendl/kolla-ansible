@@ -1,0 +1,52 @@
+---
+kolla_selinux_policies_kolla_toolbox:
+  kolla_toolbox:
+    enabled: "{{ enable_kolla_toolbox | default(true) | bool }}"
+    groups:
+      - "common"
+    description: "SELinux domain for Kolla toolbox diagnostic container"
+    domain: "kolla_kolla_toolbox_t"
+    exec_type: "kolla_kolla_toolbox_exec_t"
+    allow_rules:
+      - "self (capability (net_admin sys_admin))"
+      - "var_log_t (dir (read search getattr))"
+      - "var_log_t (file (read open getattr))"
+      - "var_run_t (dir (read search getattr))"
+      - "proc_t (file (read open getattr ioctl))"
+      - "port_t (tcp_socket (name_connect))"
+      # Terminal device access for ansible-runner interactive shells
+      - "ptmx_t (chr_file (read write open ioctl getattr))"
+      - "devpts_t (chr_file (open))"
+      # Write to /dev/log for syslog logging
+      - "syslogd_var_run_t (sock_file (write))"
+      # Node-level binding for diagnostic connections
+      - "node_t (tcp_socket (node_bind))"
+      # Kernel socket communication (dbus/nsswitch)
+      - "kernel_t (unix_dgram_socket (sendto))"
+      # Outbound connections to OpenStack services for health checks
+      - "commplex_main_port_t (tcp_socket (name_connect))"
+      - "mysqld_port_t (tcp_socket (name_connect))"
+      - "osapi_compute_port_t (tcp_socket (name_connect))"
+      # OpenSearch health check (port 9200)
+      - "wap_wsp_port_t (tcp_socket (name_connect))"
+      # OpenSearch Dashboards health check (port 5601, unreserved range)
+      - "unreserved_port_t (tcp_socket (name_connect))"
+      # Grafana health check (port 3000)
+      - "ntop_port_t (tcp_socket (name_connect))"
+      - "container_var_run_t (sock_file (write))"
+      - "epmd_port_t (tcp_socket (name_connect))"
+      - "kernel_t (unix_stream_socket (connectto))"
+      - "self (tcp_socket (listen))"
+      - "container_domain (unix_stream_socket (connectto))"
+      - "neutron_port_t (tcp_socket (name_connect))"
+      - "node_t (udp_socket (node_bind))"
+      - "rabbitmq_port_t (tcp_socket (name_connect))"
+      - "systemd_userdbd_runtime_t (dir (read))"
+      - "systemd_userdbd_runtime_t (lnk_file (read))"
+      - "systemd_userdbd_runtime_t (sock_file (write))"
+      - "systemd_userdbd_t (unix_stream_socket (connectto))"
+      - "tmpfs_t (file (execute map open create link unlink))"
+      - "devlog_t (sock_file (write))"
+      - "devlog_t (lnk_file (read))"
+      - "system_dbusd_t (unix_stream_socket (connectto))"
+      - "system_dbusd_var_run_t (sock_file (write))"

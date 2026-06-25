@@ -1,0 +1,3 @@
+---
+- name: Reconfigure selinux policy on hosts
+  ansible.builtin.import_tasks: deploy.yml
